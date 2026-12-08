@@ -38,14 +38,15 @@ The configuration is a JSON file which you pass with `-c`. The file in the dist-
 its permissions (`chmod 600 rocketgateway.json`). RocketGateway prints a warning if other users can read it.
 
 RocketGateway validates the file at startup and prints the problem if something is wrong. The sections `smtp`,
-`rocketchat`, `spam` and `tls` are required, `email_channels` is optional.
+`rocketchat`, `spam` and `tls` are required, `email_channels` is optional. A missing `true`/`false` key
+(`require_auth`, `get_spam`, `enable_tls`) counts as `false`, so always set them explicitly.
 
 ## smtp
 
 | Key            | Description                                                                                         |
 |----------------|-----------------------------------------------------------------------------------------------------|
 | `smtp_port`    | TCP port of the SMTP server (1-65535). Ports below 1024 need extra privileges.                      |
-| `require_auth` | `true`: clients must log in with the credentials below. `false`: anybody who can reach the port can post messages. |
+| `require_auth` | `true`: clients must log in with the credentials below. `false` (also if the key is missing): anybody who can reach the port can post messages. |
 | `smtp_username`| Username for SMTP login. Required if `require_auth` is `true`.                                      |
 | `smtp_password`| Password for SMTP login. Required if `require_auth` is `true`.                                      |
 
@@ -68,9 +69,10 @@ attachments uses the `rooms.media` API, so you need a current RocketChat version
 | Key            | Description                                                                                         |
 |----------------|-----------------------------------------------------------------------------------------------------|
 | `get_spam`     | `true`: e-mails to addresses which cannot be mapped to a channel or user are posted to `spam_channel`. `false`: they are dropped. |
-| `spam_channel` | Name of the channel which receives these e-mails (without `#`).                                     |
+| `spam_channel` | Name of the channel which receives these e-mails, with or without `#`. It is always a channel, even if a user has the same name. |
 
-Everything which is sent to an unknown address ends up there, so keep this channel private.
+Everything which is sent to an unknown address ends up there, so keep this channel private. Each e-mail is posted
+there only once, including its attachments, no matter how many unknown addresses it was sent to.
 
 ## tls
 
@@ -81,10 +83,10 @@ Everything which is sent to an unknown address ends up there, so keep this chann
 | `certificatechain_file`   | PEM file with the server certificate and the intermediate certificates.                 |
 | `privatekey_file`         | PEM file with the private key.                                                           |
 | `privatekey_password`     | Password of the private key. Use `""` if the key is not encrypted.                      |
-| `trustedcertificate_file` | PEM file with the (root) certificate. All three files are required if TLS is enabled.   |
+| `trustedcertificate_file` | PEM file with the CA certificate(s) to trust. All three files are required if TLS is enabled. |
 
-With Let's Encrypt the files are usually `fullchain.pem`, `privkey.pem` and `cert.pem` in
-`/etc/letsencrypt/live/<domain>/`. RocketGateway reads the certificates only once at startup, so restart it after
+With Let's Encrypt use `fullchain.pem`, `privkey.pem` and `chain.pem` (the intermediate CA certificate) from
+`/etc/letsencrypt/live/<domain>/`. `cert.pem` is only your own server certificate, not a CA certificate. RocketGateway reads the certificates only once at startup, so restart it after
 a renewal.
 
 ## email_channels
@@ -106,8 +108,9 @@ The `channel` value is interpreted as follows:
 * A bare `name` is a channel, unless it is the username of a RocketChat user. Use the prefixes if you want to
   be explicit.
 
-The addresses `To`, `Cc` and `Bcc` of an e-mail are all checked, and each recipient gets its own message. Address
-matching ignores upper and lower case.
+All recipients of an e-mail are checked: the `To`, `Cc` and `Bcc` headers and the SMTP envelope (`RCPT TO`), which
+is where Bcc recipients really are. Address matching ignores upper and lower case. Each destination gets the e-mail
+only once, even if several of the addresses map to it.
 
 You don't have to list users: RocketGateway also reads the e-mail addresses of all RocketChat users and sends mails
 for these addresses as direct messages to the user (this is what the "_View Full Other User Info_" permission is for).
