@@ -76,6 +76,17 @@ class RocketChatAPITest {
     }
 
     @Test
+    void spamChannelNameIsAlwaysAChannel() {
+        chat.addChannel("spam").addUser("spam", null);
+        RocketChatAPI api = loggedIn(Map.of());
+
+        assertEquals("rid-spam", api.sendMessageToChannel("x", "spam", null));
+        assertEquals("#spam", RocketChatAPI.channelTarget(" #spam "));
+        assertEquals("@bob", RocketChatAPI.channelTarget("@bob"));
+        assertNull(RocketChatAPI.channelTarget(" "));
+    }
+
+    @Test
     void explicitPrefixesAreKept() {
         chat.addUser("bob", null);
         RocketChatAPI api = loggedIn(Map.of("a@test.local", "@bob", "b@test.local", "#ops"));

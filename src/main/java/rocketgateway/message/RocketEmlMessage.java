@@ -17,6 +17,7 @@ public class RocketEmlMessage {
     private static final int MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
     private final InputStream data;
     private final Set<RocketEmlAddress> recipients;
+    private final Set<String> recipientKeys;
     private final List<RocketEmlAttachment> attachments;
     private final CopyDown converter;
     private int skippedAttachments;
@@ -33,7 +34,8 @@ public class RocketEmlMessage {
     public RocketEmlMessage(InputStream data) {
         this.data = data;
         this.body = "";
-        this.recipients = new HashSet<>();
+        this.recipients = new LinkedHashSet<>();
+        this.recipientKeys = new HashSet<>();
         this.attachments = new ArrayList<>();
         this.converter = new CopyDown();
     }
@@ -116,7 +118,9 @@ public class RocketEmlMessage {
                     String emailAddress = Helpers.safeString(((InternetAddress) address).getAddress());
                     String name = Helpers.safeString(((InternetAddress) address).getPersonal());
 
-                    if (!emailAddress.isEmpty()) {
+                    // The same address may appear in To and Cc with a different name or case. Keep it once.
+                    if (!emailAddress.isEmpty()
+                            && this.recipientKeys.add(emailAddress.toLowerCase(Locale.ROOT))) {
                         this.recipients.add(new RocketEmlAddress(name, emailAddress));
                     }
                 } catch (Exception ignored) {

@@ -143,7 +143,45 @@ class GatewayEndToEndTest {
         assertTrue(reply.startsWith("250"), reply);
         assertEquals(1, chat.posts().size());
         assertEquals("#spam", chat.posts().get(0).get("channel").getAsString());
-        assertTrue(chat.uploads().isEmpty());
+        assertEquals(1, chat.uploads().size());
+        assertEquals("rid-spam", chat.uploads().get(0).roomId());
+    }
+
+    @Test
+    void mailToManyUnknownAddressesIsPostedToSpamOnlyOnce() throws Exception {
+        startGateway(false, true);
+
+        String reply = SmtpTestClient.send(port, null, null, "sender@x.org", "nobody@test.local",
+                mail("a@test.local, b@test.local, c@test.local", "spam text", null));
+
+        assertTrue(reply.startsWith("250"), reply);
+        assertEquals(1, chat.posts().size());
+        assertEquals("#spam", chat.posts().get(0).get("channel").getAsString());
+    }
+
+    @Test
+    void bccRecipientFromEnvelopeIsDelivered() throws Exception {
+        startGateway(false, false);
+
+        // The Bcc header was stripped by the sender, c1 is only in RCPT TO.
+        String reply = SmtpTestClient.send(port, null, null, "sender@x.org", "c1@test.local",
+                mail("someone@outside.org", "bcc text", null));
+
+        assertTrue(reply.startsWith("250"), reply);
+        assertEquals(1, chat.posts().size());
+        assertEquals("#c1", chat.posts().get(0).get("channel").getAsString());
+    }
+
+    @Test
+    void sameAddressInHeadersAndEnvelopeIsPostedOnce() throws Exception {
+        startGateway(false, false);
+
+        String reply = SmtpTestClient.send(port, null, null, "sender@x.org", "C1@test.local",
+                mail("\"Channel One\" <c1@test.local>, c1@TEST.local", "text", "file"));
+
+        assertTrue(reply.startsWith("250"), reply);
+        assertEquals(1, chat.posts().size());
+        assertEquals(1, chat.uploads().size());
     }
 
     @Test

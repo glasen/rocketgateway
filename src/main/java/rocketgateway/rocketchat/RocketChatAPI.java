@@ -89,14 +89,7 @@ public class RocketChatAPI {
      * @return String Internal id of the room the message was sent to, or null if it could not be sent.
      */
     public String sendMessageToEmailAddress(String message, String address, String alias) {
-        String key = address.toLowerCase(Locale.ROOT);
-        String target = lookupTarget(key);
-
-        // Only hit the server to refresh the user data when the address is not yet known.
-        if (target == null) {
-            refreshIfAllowed();
-            target = lookupTarget(key);
-        }
+        String target = resolveEmailAddress(address);
 
         if (target == null) {
             return null;
@@ -106,19 +99,76 @@ public class RocketChatAPI {
     }
 
     /**
-     * Send a message to a specific channel (or user).
+     * Resolves an e-mail-address to a value for the "channel" parameter ("#channel" or "@user").
      *
-     * @param message     String message to send
-     * @param channelName String Name of the channel. A leading "@" selects a user, "#" a channel.
-     * @param alias       String sender alias name.
-     * @return String Internal id of the room the message was sent to, or null if it could not be sent.
+     * @param address String E-mail-address to resolve.
+     * @return String Target in RocketChat, or null if the address is unknown.
      */
-    public String sendMessageToChannel(String message, String channelName, String alias) {
+    public String resolveEmailAddress(String address) {
+        if (address == null || address.isBlank()) {
+            return null;
+        }
+
+        String key = address.strip().toLowerCase(Locale.ROOT);
+        String target = lookupTarget(key);
+
+        // Only hit the server to refresh the user data when the address is not yet known.
+        if (target == null) {
+            refreshIfAllowed();
+            target = lookupTarget(key);
+        }
+
+        return target;
+    }
+
+    /**
+     * Converts a channel name into a value for the "channel" parameter. Unlike the e-mail mappings, a bare name
+     * is always a channel, even if a user with the same name exists. A leading "@" still selects a user.
+     *
+     * @param channelName String Name of the channel, with or without "#".
+     * @return String Target in RocketChat, or null if the name is empty.
+     */
+    public static String channelTarget(String channelName) {
         if (channelName == null || channelName.isBlank()) {
             return null;
         }
 
-        return postMessage(message, toTarget(channelName.strip()), alias);
+        String name = channelName.strip();
+        return name.startsWith("#") || name.startsWith("@") ? name : "#" + name;
+    }
+
+    /**
+     * Send a message to a specific channel (or user).
+     *
+     * @param message     String message to send
+     * @param channelName String Name of the channel. A leading "@" selects a user, everything else is a channel.
+     * @param alias       String sender alias name.
+     * @return String Internal id of the room the message was sent to, or null if it could not be sent.
+     */
+    public String sendMessageToChannel(String message, String channelName, String alias) {
+        String target = channelTarget(channelName);
+
+        if (target == null) {
+            return null;
+        }
+
+        return postMessage(message, target, alias);
+    }
+
+    /**
+     * Send a message to an already resolved target ("#channel" or "@user").
+     *
+     * @param message String message to send
+     * @param target  String Target as returned by resolveEmailAddress() or channelTarget().
+     * @param alias   String sender alias name.
+     * @return String Internal id of the room the message was sent to, or null if it could not be sent.
+     */
+    public String sendMessageToTarget(String message, String target, String alias) {
+        if (target == null || target.isBlank()) {
+            return null;
+        }
+
+        return postMessage(message, target, alias);
     }
 
     /**

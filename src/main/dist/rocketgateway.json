@@ -20,10 +20,10 @@
       "TLSv1.3",
       "TLSv1.2"
     ],
-    "certificatechain_file": "/etc/letsencrypt/live/domain/0000_chain.pem",
+    "certificatechain_file": "/etc/letsencrypt/live/domain/fullchain.pem",
     "privatekey_file": "/etc/letsencrypt/live/domain/privkey.pem",
     "privatekey_password": "",
-    "trustedcertificate_file": "/etc/letsencrypt/live/domain/cert.pem"
+    "trustedcertificate_file": "/etc/letsencrypt/live/domain/chain.pem"
   },
   "email_channels": [
     {
