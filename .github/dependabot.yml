@@ -1,0 +1,57 @@
+# Dependabot keeps the dependencies up to date and opens pull requests for security fixes.
+#
+# Security updates: as soon as GitHub publishes an advisory for a dependency in use, Dependabot opens a pull
+# request with the fixed version (independent of the schedule below). This needs "Dependabot security updates"
+# to be enabled in the repository settings (Settings > Code security), which it is.
+#
+# Version updates: once a week Dependabot also checks for new releases, so the project doesn't drift far
+# behind and security fixes stay small.
+#
+# Every pull request runs the CI workflow (build and tests on JDK 17, 21 and 25, plus dependency review).
+version: 2
+
+updates:
+  - package-ecosystem: "gradle"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Europe/Berlin"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "deps"
+    labels:
+      - "dependencies"
+    groups:
+      # All security fixes for Gradle dependencies in one pull request.
+      gradle-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+      # Minor and patch releases in one weekly pull request. Major releases get their own pull request,
+      # because they may need code changes.
+      gradle-minor-and-patch:
+        applies-to: version-updates
+        update-types:
+          - "minor"
+          - "patch"
+    # Pre-releases (alpha, beta, milestones) are skipped automatically while a stable version is in use.
+
+  # The workflows pin actions by commit SHA. Dependabot updates the SHA and the version comment together.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Europe/Berlin"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "ci"
+    labels:
+      - "dependencies"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
